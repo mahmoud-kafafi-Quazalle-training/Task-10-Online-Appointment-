@@ -20,7 +20,9 @@ Set `DATABASE_URL` in `.env` to a development PostgreSQL URL, such as
 ```
 
 Open `/docs` for the API. Migration `0001_users` creates the users table;
-`0002_services` creates the services table and its provider foreign key.
+`0002_services` creates the services table and its provider foreign key;
+`0003_availabilities` creates provider time slots and a PostgreSQL exclusion
+constraint that prevents overlapping slots, including simultaneous requests.
 Do not create tables with `Base.metadata.create_all()` in a migrated database.
 
 ## User API
@@ -129,6 +131,25 @@ To try the roles in Swagger `/docs`:
 Run the test suite with `.venv\Scripts\python.exe -m pytest -q`. Tests use an
 in-memory SQLite database; the development app and Alembic use PostgreSQL.
 
+## Availability API
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| POST | `/availabilities` | Active Provider | Create a slot for the signed-in Provider |
+| GET | `/availabilities/me` | Active Provider | List own slots, including unavailable ones |
+| GET | `/availabilities?provider_id=2&date=2027-01-15` | Public | Browse future available slots for an active Provider |
+| PATCH | `/availabilities/{availability_id}` | Owning active Provider | Change times or availability |
+| DELETE | `/availabilities/{availability_id}` | Owning active Provider | Delete a slot without bookings |
+
+Create with `{"start_time":"2027-01-15T09:00:00+02:00","end_time":"2027-01-15T10:00:00+02:00"}`.
+Times must have a timezone, start in the future, and end after start. The
+`date` filter means a UTC calendar date. Results are ordered by start time and
+ID, with `limit` (1 to 100, default 10) and `offset` (default 0). Adjacent
+slots are allowed; overlapping slots for the same Provider return 409.
+The Provider identity always comes from the access token. Sign in through
+Swagger **Authorize** with a Provider account before creating or changing
+slots. Customer and Admin accounts cannot manage Provider slots.
+
 ## Postman collection
 
 Import `postman/Online Appointment Booking System.postman_collection.json` and
@@ -144,5 +165,6 @@ request creates unique test emails and a temporary test password, and later
 requests capture user IDs, service ID, and access tokens from responses. The
 Admin requests promote the two newly registered test accounts to Provider.
 The run checks registration, login, refresh, profile, Admin permissions,
-service search, ownership, deactivation, reactivation, and deletion. Use a
+service search, ownership, deactivation, reactivation, deletion, and Provider
+slot management. Use a
 disposable database because the run creates users and changes their roles.

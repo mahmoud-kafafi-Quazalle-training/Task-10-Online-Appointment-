@@ -9,6 +9,7 @@ from app.database import Base
 
 if TYPE_CHECKING:
     from app.models.service import Service
+    from app.models.availability import Availability
 
 
 class User(Base):
@@ -23,3 +24,4 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(server_default=sa.true())
     created_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), server_default=sa.func.now())
     services: Mapped[list["Service"]] = relationship(back_populates="provider")
+    availabilities: Mapped[list["Availability"]] = relationship(back_populates="provider")
