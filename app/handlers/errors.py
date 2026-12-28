@@ -10,6 +10,10 @@ async def handle_conflict(request, error):
     return JSONResponse({"detail": str(error)}, status_code=409)
 
 
+async def handle_invalid_input(request, error):
+    return JSONResponse({"detail": str(error)}, status_code=422)
+
+
 async def handle_forbidden(request, error):
     return JSONResponse({"detail": str(error)}, status_code=403)
 
