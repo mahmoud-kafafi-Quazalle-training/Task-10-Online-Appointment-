@@ -128,3 +128,21 @@ To try the roles in Swagger `/docs`:
 
 Run the test suite with `.venv\Scripts\python.exe -m pytest -q`. Tests use an
 in-memory SQLite database; the development app and Alembic use PostgreSQL.
+
+## Postman collection
+
+Import `postman/Online Appointment Booking System.postman_collection.json` and
+`postman/Online Appointment Booking System.postman_environment.json` into
+Postman, then select **Online Appointment Booking System - Local Test**. Point
+`base_url` at a running instance backed by an isolated development database.
+Set `admin_email` and `admin_password` in your local Postman environment for
+an Admin account provisioned through a trusted setup process. The versioned
+environment leaves these values empty; do not export populated credentials.
+
+Run the whole collection in folder order with Collection Runner. Its first
+request creates unique test emails and a temporary test password, and later
+requests capture user IDs, service ID, and access tokens from responses. The
+Admin requests promote the two newly registered test accounts to Provider.
+The run checks registration, login, refresh, profile, Admin permissions,
+service search, ownership, deactivation, reactivation, and deletion. Use a
+disposable database because the run creates users and changes their roles.
