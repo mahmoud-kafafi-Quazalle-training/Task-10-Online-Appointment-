@@ -2,6 +2,8 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.routers.admin.users import router as admin_users_router
+from app.routers.auth import router as auth_router
 from app.routers.users import router as users_router
 from app.exceptions import ConflictError, ForbiddenError, NotFoundError
 from app.handlers.errors import handle_conflict, handle_database_error, handle_forbidden, handle_not_found, handle_validation_error
@@ -15,7 +17,9 @@ def create_app():
     application.add_exception_handler(SQLAlchemyError, handle_database_error)
     application.add_exception_handler(RequestValidationError, handle_validation_error)
 
+    application.include_router(auth_router)
     application.include_router(users_router)
+    application.include_router(admin_users_router)
     return application
 
 

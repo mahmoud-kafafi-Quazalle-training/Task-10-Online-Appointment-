@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     database_url: SecretStr | None = None
     jwt_secret_key: SecretStr | None = None
     jwt_algorithm: str = "HS256"
+    access_token_minutes: int = Field(default=15, ge=1)
+    refresh_token_days: int = Field(default=7, ge=1)
 
 
 settings = Settings()

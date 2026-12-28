@@ -1,20 +1,25 @@
 from fastapi import Depends, HTTPException
+from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
+from app.controllers.admin.users import AdminUserController
 from app.controllers.user import UserController
 from app.database import get_db
-from app.repositories.user import UserRepository
-from app.services.user import UserService
 from app.models.user import User
+from app.repositories.user import UserRepository
+from app.services.auth import AuthService
+from app.services.user import UserService
 
 
-def get_current_user() -> User:
-    """Authentication integration point: load the user from a verified credential.
+bearer = OAuth2PasswordBearer(tokenUrl="auth/login")
 
-    Until an authentication module exists, protected routes fail closed. Tests
-    override this dependency with a database-backed user.
-    """
-    raise HTTPException(status_code=401, detail="Authentication is not configured.")
+
+def get_auth_service(db: Session = Depends(get_db)):
+    return AuthService(UserRepository(db))
+
+
+def get_current_user(token: str = Depends(bearer), auth: AuthService = Depends(get_auth_service)) -> User:
+    return auth.token_user(token, "access")
 
 
 def get_active_user(user: User = Depends(get_current_user)) -> User:
@@ -25,3 +30,7 @@ def get_active_user(user: User = Depends(get_current_user)) -> User:
 
 def get_user_controller(db: Session = Depends(get_db)):
     return UserController(UserService(UserRepository(db)))
+
+
+def get_admin_user_controller(db: Session = Depends(get_db)):
+    return AdminUserController(UserService(UserRepository(db)))
