@@ -1,10 +1,14 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 import sqlalchemy as sa
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.constants.user import UserRole
 from app.database import Base
+
+if TYPE_CHECKING:
+    from app.models.service import Service
 
 
 class User(Base):
@@ -18,3 +22,4 @@ class User(Base):
     role: Mapped[UserRole] = mapped_column(sa.Enum(UserRole, name="user_role"), server_default="Customer")
     is_active: Mapped[bool] = mapped_column(server_default=sa.true())
     created_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), server_default=sa.func.now())
+    services: Mapped[list["Service"]] = relationship(back_populates="provider")
