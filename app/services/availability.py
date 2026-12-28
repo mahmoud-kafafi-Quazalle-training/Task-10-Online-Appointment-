@@ -8,6 +8,7 @@ from app.models.availability import Availability
 from app.models.user import User
 from app.repositories.availability import AvailabilityRepository
 from app.schemas.availability import AvailabilityCreate, AvailabilityUpdate
+from app.repositories.booking import BookingRepository
 
 
 class AvailabilityService:
@@ -58,6 +59,10 @@ class AvailabilityService:
 
     def update(self, actor: User, availability_id: int, request: AvailabilityUpdate) -> Availability:
         availability = self.owned(actor, availability_id)
+        bookings = BookingRepository(self.repository.session)
+        availability = bookings.lock_availability(availability.id)
+        if bookings.has_active_for_availability(availability.id):
+            raise ConflictError("Availability has an active booking.")
         values = request.model_dump(exclude_unset=True)
         start = values.get("start_time", availability.start_time)
         end = values.get("end_time", availability.end_time)
@@ -78,6 +83,10 @@ class AvailabilityService:
 
     def delete(self, actor: User, availability_id: int) -> None:
         availability = self.owned(actor, availability_id)
+        bookings = BookingRepository(self.repository.session)
+        availability = bookings.lock_availability(availability.id)
+        if bookings.has_any_for_availability(availability.id):
+            raise ConflictError("Availability has bookings.")
         try:
             self.repository.delete(availability)
         except IntegrityError as error:

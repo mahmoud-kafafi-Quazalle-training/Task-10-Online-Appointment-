@@ -8,6 +8,7 @@ from app.database import Base
 
 if TYPE_CHECKING:
     from app.models.user import User
+    from app.models.booking import Booking
 
 
 class Availability(Base):
@@ -23,3 +24,4 @@ class Availability(Base):
     is_available: Mapped[bool] = mapped_column(server_default=sa.true())
 
     provider: Mapped["User"] = relationship(back_populates="availabilities")
+    bookings: Mapped[list["Booking"]] = relationship(back_populates="availability")

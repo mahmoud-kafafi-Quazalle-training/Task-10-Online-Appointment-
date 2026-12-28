@@ -73,6 +73,8 @@ class ServiceManagementService:
 
     def delete(self, actor: User, service_id: int) -> None:
         service = self._owned_service(actor, service_id)
+        if self._repository.has_bookings(service_id):
+            raise ConflictError("Service has bookings; deactivate it instead.")
         try:
             self._repository.delete(service)
         except IntegrityError as error:
