@@ -6,15 +6,19 @@ from app.controllers.admin.users import AdminUserController
 from app.controllers.auth import AuthController
 from app.controllers.service import ServiceController
 from app.controllers.availability import AvailabilityController
+from app.controllers.booking import BookingController
+from app.controllers.admin.bookings import AdminBookingController
 from app.controllers.user import UserController
 from app.database import get_db
 from app.models.user import User
 from app.repositories.service import ServiceRepository
 from app.repositories.availability import AvailabilityRepository
+from app.repositories.booking import BookingRepository
 from app.repositories.user import UserRepository
 from app.services.auth import AuthService
 from app.services.service import ServiceManagementService
 from app.services.availability import AvailabilityService
+from app.services.booking import BookingService
 from app.services.user import UserService
 
 
@@ -57,3 +61,15 @@ def get_service_controller(db: Session = Depends(get_db)) -> ServiceController:
 
 def get_availability_controller(db: Session = Depends(get_db)) -> AvailabilityController:
     return AvailabilityController(AvailabilityService(AvailabilityRepository(db)))
+
+
+def get_booking_service(db: Session = Depends(get_db)) -> BookingService:
+    return BookingService(BookingRepository(db), ServiceRepository(db))
+
+
+def get_booking_controller(service: BookingService = Depends(get_booking_service)) -> BookingController:
+    return BookingController(service)
+
+
+def get_admin_booking_controller(service: BookingService = Depends(get_booking_service)) -> AdminBookingController:
+    return AdminBookingController(service)

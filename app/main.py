@@ -7,6 +7,8 @@ from app.routers.auth import router as auth_router
 from app.routers.providers import router as providers_router
 from app.routers.services import router as services_router
 from app.routers.availabilities import router as availabilities_router
+from app.routers.bookings import router as bookings_router
+from app.routers.admin.bookings import router as admin_bookings_router
 from app.routers.users import router as users_router
 from app.exceptions import (
     ConflictError,
@@ -44,6 +46,8 @@ def create_app():
     application.include_router(admin_users_router)
     application.include_router(services_router)
     application.include_router(availabilities_router)
+    application.include_router(bookings_router)
+    application.include_router(admin_bookings_router)
     application.include_router(providers_router)
     return application
 

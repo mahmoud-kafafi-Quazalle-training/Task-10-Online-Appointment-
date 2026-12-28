@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.constants.user import UserRole
 from app.models.service import Service
+from app.models.booking import Booking
 from app.models.user import User
 
 
@@ -15,6 +16,10 @@ class ServiceRepository:
 
     def get_by_id(self, service_id: int) -> Service | None:
         return self._session.get(Service, service_id)
+
+    def has_bookings(self, service_id: int) -> bool:
+        query = select(Booking.id).where(Booking.service_id == service_id)
+        return self._session.scalar(query.limit(1)) is not None
 
     def get_public_by_id(self, service_id: int) -> Service | None:
         query = select(Service).join(User).where(

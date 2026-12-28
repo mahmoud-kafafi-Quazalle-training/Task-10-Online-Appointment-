@@ -4,6 +4,7 @@ from app.database import Base, get_engine
 from app.models.user import User
 from app.models.service import Service
 from app.models.availability import Availability
+from app.models.booking import Booking
 
 
 def run_migrations():
