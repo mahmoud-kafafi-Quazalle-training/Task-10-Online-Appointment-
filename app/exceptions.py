@@ -8,3 +8,11 @@ class ConflictError(Exception):
 
 class ForbiddenError(Exception):
     pass
+
+
+class UnauthorizedError(Exception):
+    pass
+
+
+class TokenConfigurationError(Exception):
+    pass

@@ -3,6 +3,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
 from app.controllers.admin.users import AdminUserController
+from app.controllers.auth import AuthController
 from app.controllers.user import UserController
 from app.database import get_db
 from app.models.user import User
@@ -14,11 +15,18 @@ from app.services.user import UserService
 bearer = OAuth2PasswordBearer(tokenUrl="auth/login")
 
 
-def get_auth_service(db: Session = Depends(get_db)):
+def get_auth_service(db: Session = Depends(get_db)) -> AuthService:
     return AuthService(UserRepository(db))
 
 
-def get_current_user(token: str = Depends(bearer), auth: AuthService = Depends(get_auth_service)) -> User:
+def get_auth_controller(service: AuthService = Depends(get_auth_service)) -> AuthController:
+    return AuthController(service)
+
+
+def get_current_user(
+    token: str = Depends(bearer),
+    auth: AuthService = Depends(get_auth_service),
+) -> User:
     return auth.token_user(token, "access")
 
 
