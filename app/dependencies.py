@@ -5,13 +5,16 @@ from sqlalchemy.orm import Session
 from app.controllers.admin.users import AdminUserController
 from app.controllers.auth import AuthController
 from app.controllers.service import ServiceController
+from app.controllers.availability import AvailabilityController
 from app.controllers.user import UserController
 from app.database import get_db
 from app.models.user import User
 from app.repositories.service import ServiceRepository
+from app.repositories.availability import AvailabilityRepository
 from app.repositories.user import UserRepository
 from app.services.auth import AuthService
 from app.services.service import ServiceManagementService
+from app.services.availability import AvailabilityService
 from app.services.user import UserService
 
 
@@ -50,3 +53,7 @@ def get_admin_user_controller(db: Session = Depends(get_db)):
 def get_service_controller(db: Session = Depends(get_db)) -> ServiceController:
     service = ServiceManagementService(ServiceRepository(db), UserRepository(db))
     return ServiceController(service)
+
+
+def get_availability_controller(db: Session = Depends(get_db)) -> AvailabilityController:
+    return AvailabilityController(AvailabilityService(AvailabilityRepository(db)))

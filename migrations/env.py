@@ -3,6 +3,7 @@ from alembic import context
 from app.database import Base, get_engine
 from app.models.user import User
 from app.models.service import Service
+from app.models.availability import Availability
 
 
 def run_migrations():
