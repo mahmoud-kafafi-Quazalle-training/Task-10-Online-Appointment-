@@ -260,3 +260,38 @@ def test_real_admin_role_and_revocation(api, monkeypatch):
     assert client.patch(f"/api/admin/users/{admin_id}", headers=headers,
                         json={"role": "Customer"}).status_code == 200
     assert client.get("/api/admin/users", headers=headers).status_code == 403
+
+
+def test_admin_access_with_bearer_token(api, monkeypatch):
+    monkeypatch.setattr(settings, "jwt_secret_key", SecretStr(token_urlsafe(48)))
+    client, _, engine = api
+    del client.app.dependency_overrides[get_current_user]
+    actor_id = register(client).json()["id"]
+    target_id = register(client, "target@example.org").json()["id"]
+    path = f"/api/admin/users/{target_id}"
+    changes = {"role": "Provider", "is_active": False}
+
+    def check_access(headers, expected):
+        assert client.get("/api/admin/users", headers=headers).status_code == expected
+        assert client.get(path, headers=headers).status_code == expected
+        assert client.patch(path, headers=headers, json=changes).status_code == expected
+
+    check_access({}, 401)
+    token = issue_token(actor_id, "access", timedelta(minutes=5))
+    headers = {"Authorization": "Bearer " + token}
+    check_access(headers, 403)
+    with Session(engine) as session:
+        actor = session.get(User, actor_id)
+        actor.role = UserRole.Provider
+        session.commit()
+        check_access(headers, 403)
+        actor.role = UserRole.Admin
+        actor.is_active = False
+        session.commit()
+        check_access(headers, 403)
+        target = session.get(User, target_id)
+        assert target.role == UserRole.Customer
+        assert target.is_active is True
+        actor.is_active = True
+        session.commit()
+    check_access(headers, 200)

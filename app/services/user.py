@@ -17,13 +17,7 @@ class UserService:
         if not actor.is_active:
             raise ForbiddenError("Account is disabled.")
 
-    @classmethod
-    def _require_admin(cls, actor: User):
-        cls._require_active(actor)
-        if actor.role != UserRole.Admin:
-            raise ForbiddenError("Admin role required.")
-
-    def _get_by_id(self, user_id: int):
+    def get_by_id(self, user_id: int):
         user = self._repository.get_by_id(user_id)
         if user is None:
             raise NotFoundError("User not found.")
@@ -45,17 +39,11 @@ class UserService:
             self._raise_if_email_conflict(error, actor.email, actor.id)
             raise
 
-    def get_by_id(self, actor: User, user_id: int):
-        self._require_admin(actor)
-        return self._get_by_id(user_id)
-
-    def get_all(self, actor: User, limit: int, offset: int):
-        self._require_admin(actor)
+    def get_all(self, limit: int, offset: int):
         return self._repository.get_all(limit, offset)
 
-    def admin_update(self, actor: User, user_id: int, request: UserAdminUpdate):
-        self._require_admin(actor)
-        user = self._get_by_id(user_id)
+    def admin_update(self, user_id: int, request: UserAdminUpdate):
+        user = self.get_by_id(user_id)
         if request.role is not None:
             user.role = request.role
         if request.is_active is not None:
