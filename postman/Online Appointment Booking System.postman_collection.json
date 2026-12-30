@@ -1,0 +1,1301 @@
+{
+  "info": {
+    "name": "Online Appointment Booking System",
+    "description": "Run against an isolated development database with a trusted Admin account configured in the environment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Users",
+      "item": [
+        {
+          "name": "01 - Registration",
+          "item": [
+            {
+              "name": "Register Provider A as Customer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/users",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"full_name\":\"Provider A\",\"email\":\"{{provider_a_email}}\",\"password\":\"{{test_password}}\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const suffix = Date.now() + \"-\" + Math.floor(Math.random() * 1000000);",
+                      "pm.environment.set(\"provider_a_email\", \"provider-a-\" + suffix + \"@example.org\");",
+                      "pm.environment.set(\"provider_b_email\", \"provider-b-\" + suffix + \"@example.org\");",
+                      "pm.environment.set(\"customer_email\", \"customer-\" + suffix + \"@example.org\");",
+                      "pm.environment.set(\"test_password\", \"TestPassphrase-\" + suffix);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                      "if (pm.response.code === 201) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.role).to.eql(\"Customer\"); pm.expect(body.email).to.eql(pm.environment.get(\"provider_a_email\")); pm.expect(body).to.not.have.property(\"hashed_password\"); pm.expect(body).to.not.have.property(\"password\"); pm.environment.set(\"provider_a_id\", body.id); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Register Provider B as Customer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/users",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"full_name\":\"Provider B\",\"email\":\"{{provider_b_email}}\",\"password\":\"{{test_password}}\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                      "if (pm.response.code === 201) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.role).to.eql(\"Customer\"); pm.expect(body).to.not.have.property(\"hashed_password\"); pm.expect(body).to.not.have.property(\"password\"); pm.environment.set(\"provider_b_id\", body.id); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Register Customer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/users",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"full_name\":\"Customer\",\"email\":\"{{customer_email}}\",\"password\":\"{{test_password}}\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                      "if (pm.response.code === 201) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.role).to.eql(\"Customer\"); pm.expect(body).to.not.have.property(\"hashed_password\"); pm.expect(body).to.not.have.property(\"password\"); pm.environment.set(\"customer_id\", body.id); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reject duplicate Customer email",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/users",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"full_name\":\"Duplicate\",\"email\":\"{{customer_email}}\",\"password\":\"{{test_password}}\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+                      "if (pm.response.code === 409) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.detail).to.eql(\"Email already registered.\"); pm.expect(JSON.stringify(body)).to.not.include(pm.environment.get(\"test_password\")); }); }"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "02 - Login and Refresh",
+          "item": [
+            {
+              "name": "Reject wrong Customer password",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{base_url}}/auth/login",
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "username",
+                      "value": "{{customer_email}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "password",
+                      "value": "wrong-password",
+                      "type": "text"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+                      "if (pm.response.code === 401) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.detail).to.eql(\"Invalid credentials.\"); pm.expect(JSON.stringify(body)).to.not.include(pm.environment.get(\"test_password\")); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login Admin",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{base_url}}/auth/login",
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "username",
+                      "value": "{{admin_email}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "password",
+                      "value": "{{admin_password}}",
+                      "type": "text"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.access_token).to.be.a(\"string\").and.not.empty; pm.expect(body.refresh_token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"admin_access_token\", body.access_token); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login Provider A",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{base_url}}/auth/login",
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "username",
+                      "value": "{{provider_a_email}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "password",
+                      "value": "{{test_password}}",
+                      "type": "text"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.access_token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"provider_a_access_token\", body.access_token); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login Provider B",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{base_url}}/auth/login",
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "username",
+                      "value": "{{provider_b_email}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "password",
+                      "value": "{{test_password}}",
+                      "type": "text"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.access_token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"provider_b_access_token\", body.access_token); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login Customer",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{base_url}}/auth/login",
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "username",
+                      "value": "{{customer_email}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "password",
+                      "value": "{{test_password}}",
+                      "type": "text"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.access_token).to.be.a(\"string\").and.not.empty; pm.expect(body.refresh_token).to.be.a(\"string\").and.not.empty; pm.environment.set(\"customer_access_token\", body.access_token); pm.environment.set(\"customer_refresh_token\", body.refresh_token); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Refresh Customer access token",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/auth/refresh",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"refresh_token\":\"{{customer_refresh_token}}\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.access_token).to.be.a(\"string\").and.not.empty; pm.expect(body.token_type).to.eql(\"bearer\"); pm.environment.set(\"customer_access_token\", body.access_token); }); }"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "03 - My Profile",
+          "item": [
+            {
+              "name": "Get Customer profile",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/users/me",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customer_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.id).to.eql(Number(pm.environment.get(\"customer_id\"))); pm.expect(body.role).to.eql(\"Customer\"); pm.expect(body).to.not.have.property(\"hashed_password\"); pm.expect(body).to.not.have.property(\"password\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Update Customer profile",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/users/me",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customer_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"full_name\":\"Updated Customer\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.id).to.eql(Number(pm.environment.get(\"customer_id\"))); pm.expect(body.full_name).to.eql(\"Updated Customer\"); pm.expect(body).to.not.have.property(\"hashed_password\"); pm.expect(body).to.not.have.property(\"password\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Confirm Customer profile update",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/users/me",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customer_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.full_name).to.eql(\"Updated Customer\"); pm.expect(body.role).to.eql(\"Customer\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "04 - Admin Users",
+          "item": [
+            {
+              "name": "List users as Admin",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/admin/users?limit=100&offset=0",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body).to.be.an(\"array\"); pm.expect(body.map(user => user.id)).to.include(Number(pm.environment.get(\"provider_a_id\"))); body.forEach(user => pm.expect(user).to.not.have.property(\"hashed_password\")); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Read Provider A before promotion",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/admin/users/{{provider_a_id}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.id).to.eql(Number(pm.environment.get(\"provider_a_id\"))); pm.expect(body.role).to.eql(\"Customer\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Promote Provider A",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/admin/users/{{provider_a_id}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"role\":\"Provider\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.id).to.eql(Number(pm.environment.get(\"provider_a_id\"))); pm.expect(body.role).to.eql(\"Provider\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Promote Provider B",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/api/admin/users/{{provider_b_id}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"role\":\"Provider\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.id).to.eql(Number(pm.environment.get(\"provider_b_id\"))); pm.expect(body.role).to.eql(\"Provider\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Confirm Provider A role",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/admin/users/{{provider_a_id}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.role).to.eql(\"Provider\"); pm.expect(body.is_active).to.eql(true); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reject Customer admin access",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/admin/users",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customer_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+                      "if (pm.response.code === 403) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.detail).to.eql(\"Admin role required.\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Services",
+      "item": [
+        {
+          "name": "01 - Provider A",
+          "item": [
+            {
+              "name": "Create service as Provider A",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/services",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{provider_a_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"name\":\"Dental Checkup\",\"description\":\"Routine visit\",\"price\":\"75.50\",\"duration\":30}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                      "if (pm.response.code === 201) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.provider_id).to.eql(Number(pm.environment.get(\"provider_a_id\"))); pm.expect(body.name).to.eql(\"Dental Checkup\"); pm.expect(body.price).to.eql(\"75.50\"); pm.expect(body.is_active).to.eql(true); pm.environment.set(\"service_id\", body.id); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "List Provider A services",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/services/me",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{provider_a_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body).to.be.an(\"array\"); pm.expect(body.map(service => service.id)).to.include(Number(pm.environment.get(\"service_id\"))); body.forEach(service => pm.expect(service.provider_id).to.eql(Number(pm.environment.get(\"provider_a_id\")))); }); }"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "02 - Browse and Search",
+          "item": [
+            {
+              "name": "Browse active services",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/services?limit=100&offset=0"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"Service and public provider details\", function () {",
+                      "    const services = pm.response.json();",
+                      "    const item = services.find(service => service.id === Number(pm.environment.get(\"service_id\")));",
+                      "    pm.expect(item.provider_id).to.eql(Number(pm.environment.get(\"provider_a_id\")));",
+                      "    pm.expect(item.provider_name).to.be.a(\"string\").and.not.empty;",
+                      "    pm.expect(item).to.not.have.property(\"email\");",
+                      "    pm.expect(item).to.not.have.property(\"hashed_password\");",
+                      "  });",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Search and filter services",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/services?name=Checkup&provider_id={{provider_a_id}}&min_price=50&max_price=100&limit=10&offset=0"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.map(service => service.id)).to.include(Number(pm.environment.get(\"service_id\"))); body.forEach(service => pm.expect(service.provider_id).to.eql(Number(pm.environment.get(\"provider_a_id\")))); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Read service details",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/services/{{service_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.id).to.eql(Number(pm.environment.get(\"service_id\"))); pm.expect(body.name).to.eql(\"Dental Checkup\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "03 - Ownership and Permissions",
+          "item": [
+            {
+              "name": "Reject Customer service creation",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/services",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customer_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"name\":\"Dental Checkup\",\"description\":\"Routine visit\",\"price\":\"75.50\",\"duration\":30}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+                      "if (pm.response.code === 403) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.detail).to.eql(\"Provider role required.\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reject Provider B update",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/services/{{service_id}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{provider_b_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"name\":\"Intruder Change\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+                      "if (pm.response.code === 403) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.detail).to.eql(\"Service belongs to another provider.\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reject Provider B delete",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{base_url}}/services/{{service_id}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{provider_b_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+                      "if (pm.response.code === 403) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.detail).to.eql(\"Service belongs to another provider.\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Confirm service unchanged",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/services/{{service_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.name).to.eql(\"Dental Checkup\"); pm.expect(body.price).to.eql(\"75.50\"); pm.expect(body.is_active).to.eql(true); }); }"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "04 - Update and Delete",
+          "item": [
+            {
+              "name": "Update service as owner",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/services/{{service_id}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{provider_a_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"name\":\"Updated Checkup\",\"price\":\"80.00\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.name).to.eql(\"Updated Checkup\"); pm.expect(body.price).to.eql(\"80.00\"); pm.expect(body.provider_id).to.eql(Number(pm.environment.get(\"provider_a_id\"))); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Confirm service update",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/services/{{service_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.name).to.eql(\"Updated Checkup\"); pm.expect(body.price).to.eql(\"80.00\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Deactivate service",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/services/{{service_id}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{provider_a_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"is_active\":false}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.is_active).to.eql(false); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Confirm hidden from public list",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/services?name=Updated%20Checkup"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.map(service => service.id)).to.not.include(Number(pm.environment.get(\"service_id\"))); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Confirm hidden from public detail",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/services/{{service_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                      "if (pm.response.code === 404) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.detail).to.eql(\"Service not found.\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Confirm visible to owner",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/services/me",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{provider_a_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); const service = body.find(item => item.id === Number(pm.environment.get(\"service_id\"))); pm.expect(service).to.exist; pm.expect(service.is_active).to.eql(false); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reactivate service",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/services/{{service_id}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{provider_a_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"is_active\":true}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.is_active).to.eql(true); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Confirm visible after reactivation",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/services/{{service_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.id).to.eql(Number(pm.environment.get(\"service_id\"))); pm.expect(body.is_active).to.eql(true); }); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Delete service as owner",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{base_url}}/services/{{service_id}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{provider_a_access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Confirm service deleted",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/services/{{service_id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                      "if (pm.response.code === 404) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.detail).to.eql(\"Service not found.\"); }); }"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

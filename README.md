@@ -1,6 +1,6 @@
 # Online Appointment Booking System
 
-The User Management module is available on `feature/user`. It uses FastAPI,
+The User Management, Authentication, and Service Management modules use FastAPI,
 SQLAlchemy 2.0, Pydantic v2, PostgreSQL, Alembic, and Argon2 password hashes.
 
 ## Local setup
@@ -19,9 +19,9 @@ Set `DATABASE_URL` in `.env` to a development PostgreSQL URL, such as
 .venv\Scripts\uvicorn.exe app.main:app --reload
 ```
 
-Open `/docs` for the API. The existing `0001_users` migration creates the
-`users` table and its unique email constraint. Do not create the table again
-with `Base.metadata.create_all()` in a migrated database.
+Open `/docs` for the API. Migration `0001_users` creates the users table;
+`0002_services` creates the services table and its provider foreign key.
+Do not create tables with `Base.metadata.create_all()` in a migrated database.
 
 ## User API
 
@@ -80,5 +80,70 @@ its access token as `Authorization: Bearer ACCESS_TOKEN`. For example, call
 `PATCH /api/admin/users/2` with `{"role":"Provider","is_active":false}`.
 Customer tokens receive HTTP 403 on these endpoints.
 
+## Service API
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/services` | Public | List visible services with `name`, `provider_id`, `min_price`, `max_price`, `limit`, and `offset` filters |
+| GET | `/services/{service_id}` | Public | Read one visible service |
+| POST | `/services` | Active Provider | Create an active service owned by the signed-in Provider |
+| GET | `/services/me` | Active Provider | List own services, including inactive ones |
+| PATCH | `/services/{service_id}` | Owning active Provider | Change service details or `is_active` |
+| DELETE | `/services/{service_id}` | Owning active Provider | Delete the service |
+
+The public list and detail endpoints show only active services belonging to
+active accounts that still have the Provider role. Each service includes the provider's public
+`provider_name` and `provider_id`. Use the ID to filter, for example
+`GET /services?provider_id=2`. Lists are ordered by ID.
+`limit` defaults to 10 and is capped at 100; `offset` defaults to 0. Prices use
+decimal values with two fractional digits and durations are positive whole
+minutes. `provider_id`, `id`, and `created_at` come from the server and cannot
+be submitted in create or update requests. An empty update is rejected.
+
+Example create body for `POST /services`:
+
+```json
+{
+  "name": "Dental Checkup",
+  "description": "Routine visit",
+  "price": "75.50",
+  "duration": 30
+}
+```
+
+Use `GET /services?name=dental&min_price=50&max_price=100&limit=10&offset=0`
+to search. Use `PATCH /services/1` with `{"is_active":false}` to hide a service
+while keeping its record; use `{"is_active":true}` to show it again. `DELETE`
+permanently removes a service that has no related records. When bookings are
+added, their foreign key to services should use `RESTRICT`, without cascade
+deletion. A service with bookings must stay available as a historical record;
+delete should return 409 and the Provider can deactivate it instead.
+
+To try the roles in Swagger `/docs`:
+
+1. Register three Customer accounts using `POST /users`: Provider A, Provider B, and Customer. Use distinct emails.
+2. With a trusted development Admin account, change A and B to `Provider` via `PATCH /api/admin/users/{user_id}`. Do not change the Customer role.
+3. Click **Authorize** and log in as A. Create a service with the JSON above, save its returned ID, then call `GET /services/me`. Disable it with `PATCH`; `/services/me` still lists it while public `GET /services` does not.
+4. Log out of Swagger and **Authorize** as B. `PATCH` and `DELETE` on A's service return 403. B can create and manage only B's own services.
+5. Log out and **Authorize** as Customer. `GET /services` shows each visible service with its provider's name and ID, while `POST /services`, `GET /services/me`, `PATCH`, and `DELETE` return 403.
+
 Run the test suite with `.venv\Scripts\python.exe -m pytest -q`. Tests use an
 in-memory SQLite database; the development app and Alembic use PostgreSQL.
+
+## Postman collection
+
+Import `postman/Online Appointment Booking System.postman_collection.json` and
+`postman/Online Appointment Booking System.postman_environment.json` into
+Postman, then select **Online Appointment Booking System - Local Test**. Point
+`base_url` at a running instance backed by an isolated development database.
+Set `admin_email` and `admin_password` in your local Postman environment for
+an Admin account provisioned through a trusted setup process. The versioned
+environment leaves these values empty; do not export populated credentials.
+
+Run the whole collection in folder order with Collection Runner. Its first
+request creates unique test emails and a temporary test password, and later
+requests capture user IDs, service ID, and access tokens from responses. The
+Admin requests promote the two newly registered test accounts to Provider.
+The run checks registration, login, refresh, profile, Admin permissions,
+service search, ownership, deactivation, reactivation, and deletion. Use a
+disposable database because the run creates users and changes their roles.

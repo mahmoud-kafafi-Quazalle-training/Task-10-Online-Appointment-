@@ -6,6 +6,10 @@ class ConflictError(Exception):
     pass
 
 
+class InvalidInputError(Exception):
+    pass
+
+
 class ForbiddenError(Exception):
     pass
 

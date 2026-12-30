@@ -2,6 +2,7 @@ from alembic import context
 
 from app.database import Base, get_engine
 from app.models.user import User
+from app.models.service import Service
 
 
 def run_migrations():
