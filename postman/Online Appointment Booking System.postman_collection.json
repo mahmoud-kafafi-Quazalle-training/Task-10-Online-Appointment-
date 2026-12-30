@@ -1321,7 +1321,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/availabilities",
+            "url": "{{base_url}}/providers/me/time-slots",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1372,7 +1372,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{base_url}}/availabilities?provider_id={{provider_a_id}}"
+            "url": "{{base_url}}/providers/{{provider_a_id}}/time-slots"
           },
           "event": [
             {
@@ -1392,7 +1392,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{base_url}}/availabilities/me",
+            "url": "{{base_url}}/providers/me/time-slots",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1427,7 +1427,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/availabilities",
+            "url": "{{base_url}}/providers/me/time-slots",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1470,7 +1470,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/availabilities",
+            "url": "{{base_url}}/providers/me/time-slots",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1513,7 +1513,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/availabilities/{{availability_id}}",
+            "url": "{{base_url}}/time-slots/{{availability_id}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1556,7 +1556,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/availabilities/{{availability_id}}",
+            "url": "{{base_url}}/time-slots/{{availability_id}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1595,7 +1595,7 @@
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": "{{base_url}}/availabilities/{{availability_id}}",
+            "url": "{{base_url}}/time-slots/{{availability_id}}",
             "auth": {
               "type": "bearer",
               "bearer": [

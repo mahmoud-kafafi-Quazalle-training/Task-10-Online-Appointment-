@@ -193,7 +193,7 @@ def test_docs_and_auth_boundary():
             "/users", "/users/me", "/api/admin/users", "/api/admin/users/{user_id}",
             "/auth/login", "/auth/refresh",
             "/services", "/services/me", "/services/{service_id}", "/providers",
-                "/availabilities", "/availabilities/me", "/availabilities/{availability_id}",
+                "/providers/{provider_id}/time-slots", "/providers/me/time-slots", "/time-slots/{slot_id}",
         }
         assert set(openapi.json()["paths"]["/users"]) == {"post"}
         assert openapi.json()["components"]["securitySchemes"]["OAuth2PasswordBearer"]["flows"]["password"]["tokenUrl"] == "auth/login"

@@ -50,7 +50,7 @@ Set `JWT_SECRET_KEY` in your local `.env` to a random secret (generate one with
 `JWT_ALGORITHM=HS256`, `ACCESS_TOKEN_MINUTES=15`, and `REFRESH_TOKEN_DAYS=7`
 are the defaults in `.env.example`; the token lifetimes can be changed there.
 
-The signup → login → current user flow is:
+The signup â†’ login â†’ current user flow is:
 
 ```powershell
 # 1. Register a Customer. Public registration cannot choose Admin.
@@ -135,11 +135,11 @@ in-memory SQLite database; the development app and Alembic use PostgreSQL.
 
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
-| POST | `/availabilities` | Active Provider | Create a slot for the signed-in Provider |
-| GET | `/availabilities/me` | Active Provider | List own slots, including unavailable ones |
-| GET | `/availabilities?provider_id=2&date=2027-01-15` | Public | Browse future available slots for an active Provider |
-| PATCH | `/availabilities/{availability_id}` | Owning active Provider | Change times or availability |
-| DELETE | `/availabilities/{availability_id}` | Owning active Provider | Delete a slot without bookings |
+| POST | `/providers/me/time-slots` | Active Provider | Create a slot for the signed-in Provider |
+| GET | `/providers/me/time-slots` | Active Provider | List own slots, including unavailable ones |
+| GET | `/providers/2/time-slots?date=2027-01-15` | Public | Browse future available slots for an active Provider |
+| PATCH | `/time-slots/{slot_id}` | Owning active Provider | Change times or availability |
+| DELETE | `/time-slots/{slot_id}` | Owning active Provider | Delete a slot without bookings |
 
 Create with `{"start_time":"2027-01-15T09:00:00+02:00","end_time":"2027-01-15T10:00:00+02:00"}`.
 Times must have a timezone, start in the future, and end after start. The
