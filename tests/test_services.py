@@ -147,19 +147,27 @@ def test_service_roles_and_validation(api):
     assert create_service(client, refresh_headers).status_code == 401
 
 
-def test_disabled_provider_and_public_provider_list(api):
+def test_public_service_provider_details_and_disabled_account(api):
     client, engine, ids, headers = api
     service_id = create_service(client, headers["provider_a"]).json()["id"]
-    providers = client.get("/providers")
-    assert providers.status_code == 200
-    assert [item["id"] for item in providers.json()] == [ids["provider_a"], ids["provider_b"]]
-    assert set(providers.json()[0]) == {"id", "full_name"}
-    assert [item["id"] for item in client.get("/providers", params={"limit": 1, "offset": 1}).json()] == [ids["provider_b"]]
+    create_service(client, headers["provider_b"])
+    params = {"provider_id": ids["provider_a"]}
+    response = client.get("/services", headers=headers["customer"], params=params)
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    item = response.json()[0]
+    assert item["id"] == service_id
+    assert item["provider_id"] == ids["provider_a"]
+    assert item["provider_name"] == "Provider A"
+    assert set(item) == {
+        "id", "name", "description", "price", "duration", "provider_id",
+        "provider_name", "is_active", "created_at",
+    }
     with Session(engine) as session:
         session.get(User, ids["provider_a"]).is_active = False
         session.commit()
-    assert [item["id"] for item in client.get("/providers").json()] == [ids["provider_b"]]
-    assert client.get("/services").json() == []
+    assert [item["provider_id"] for item in client.get("/services").json()] == [ids["provider_b"]]
+    assert client.get("/services", params=params).json() == []
     assert client.get(f"/services/{service_id}").status_code == 404
     assert create_service(client, headers["provider_a"]).status_code == 403
     assert client.get("/services/me", headers=headers["provider_a"]).status_code == 403
@@ -171,7 +179,7 @@ def test_disabled_provider_and_public_provider_list(api):
         provider.is_active = True
         provider.role = UserRole.Customer
         session.commit()
-    assert client.get("/services").json() == []
+    assert client.get("/services", params=params).json() == []
     assert client.get(f"/services/{service_id}").status_code == 404
     assert create_service(client, headers["provider_a"]).status_code == 403
 
@@ -196,5 +204,6 @@ def test_service_openapi(api):
     assert set(paths["/services"]) == {"get", "post"}
     assert set(paths["/services/me"]) == {"get"}
     assert set(paths["/services/{service_id}"]) == {"get", "patch", "delete"}
-    assert set(paths["/providers"]) == {"get"}
+    assert "/providers" not in paths
+    assert client.get("/providers").status_code == 404
     assert client.get("/docs").status_code == 200

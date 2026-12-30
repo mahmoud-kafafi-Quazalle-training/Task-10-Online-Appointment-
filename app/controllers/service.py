@@ -30,9 +30,6 @@ class ServiceController:
     def get_mine(self, actor: User, limit: int, offset: int) -> list[Service]:
         return self._service.get_mine(actor, limit, offset)
 
-    def get_providers(self, limit: int, offset: int) -> list[User]:
-        return self._service.get_providers(limit, offset)
-
     def update(self, actor: User, service_id: int, request: ServiceUpdate) -> Service:
         return self._service.update(actor, service_id, request)
 

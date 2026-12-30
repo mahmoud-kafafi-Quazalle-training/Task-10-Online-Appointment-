@@ -786,26 +786,6 @@
           "name": "02 - Browse and Search",
           "item": [
             {
-              "name": "Browse active Providers",
-              "request": {
-                "method": "GET",
-                "header": [],
-                "url": "{{base_url}}/providers"
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.map(provider => provider.id)).to.include(Number(pm.environment.get(\"provider_a_id\"))); pm.expect(body.map(provider => provider.id)).to.include(Number(pm.environment.get(\"provider_b_id\"))); body.forEach(provider => pm.expect(Object.keys(provider).sort()).to.eql([\"full_name\",\"id\"])); }); }"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
               "name": "Browse active services",
               "request": {
                 "method": "GET",
@@ -819,7 +799,16 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                      "if (pm.response.code === 200) { pm.test(\"Response data\", function () { const body = pm.response.json(); pm.expect(body.map(service => service.id)).to.include(Number(pm.environment.get(\"service_id\"))); }); }"
+                      "if (pm.response.code === 200) {",
+                      "  pm.test(\"Service and public provider details\", function () {",
+                      "    const services = pm.response.json();",
+                      "    const item = services.find(service => service.id === Number(pm.environment.get(\"service_id\")));",
+                      "    pm.expect(item.provider_id).to.eql(Number(pm.environment.get(\"provider_a_id\")));",
+                      "    pm.expect(item.provider_name).to.be.a(\"string\").and.not.empty;",
+                      "    pm.expect(item).to.not.have.property(\"email\");",
+                      "    pm.expect(item).to.not.have.property(\"hashed_password\");",
+                      "  });",
+                      "}"
                     ]
                   }
                 }

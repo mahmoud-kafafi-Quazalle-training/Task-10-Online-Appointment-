@@ -7,14 +7,12 @@ from app.exceptions import ConflictError, ForbiddenError, InvalidInputError, Not
 from app.models.service import Service
 from app.models.user import User
 from app.repositories.service import ServiceRepository
-from app.repositories.user import UserRepository
 from app.schemas.service import ServiceCreate, ServiceUpdate
 
 
 class ServiceManagementService:
-    def __init__(self, repository: ServiceRepository, user_repository: UserRepository) -> None:
+    def __init__(self, repository: ServiceRepository) -> None:
         self._repository = repository
-        self._user_repository = user_repository
 
     @staticmethod
     def _require_provider(actor: User) -> None:
@@ -61,9 +59,6 @@ class ServiceManagementService:
     def get_mine(self, actor: User, limit: int, offset: int) -> list[Service]:
         self._require_provider(actor)
         return self._repository.get_by_provider(actor.id, limit, offset)
-
-    def get_providers(self, limit: int, offset: int) -> list[User]:
-        return self._user_repository.get_active_providers(limit, offset)
 
     def update(self, actor: User, service_id: int, request: ServiceUpdate) -> Service:
         service = self._owned_service(actor, service_id)

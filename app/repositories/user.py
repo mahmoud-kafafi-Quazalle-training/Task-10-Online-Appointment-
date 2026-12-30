@@ -2,7 +2,6 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.constants.user import UserRole
 from app.models.user import User
 
 
@@ -18,11 +17,6 @@ class UserRepository:
 
     def get_all(self, limit: int, offset: int):
         query = select(User).order_by(User.id).limit(limit).offset(offset)
-        return list(self._session.scalars(query))
-
-    def get_active_providers(self, limit: int, offset: int) -> list[User]:
-        query = select(User).where(User.role == UserRole.Provider, User.is_active.is_(True))
-        query = query.order_by(User.id).limit(limit).offset(offset)
         return list(self._session.scalars(query))
 
     def create(self, user: User):

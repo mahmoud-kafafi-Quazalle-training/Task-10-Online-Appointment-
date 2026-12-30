@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, contains_eager
 
 from app.constants.user import UserRole
 from app.models.service import Service
@@ -17,7 +17,7 @@ class ServiceRepository:
         return self._session.get(Service, service_id)
 
     def get_public_by_id(self, service_id: int) -> Service | None:
-        query = select(Service).join(User).where(
+        query = select(Service).join(Service.provider).options(contains_eager(Service.provider)).where(
             Service.id == service_id,
             Service.is_active.is_(True),
             User.is_active.is_(True),
@@ -34,7 +34,7 @@ class ServiceRepository:
         min_price: Decimal | None,
         max_price: Decimal | None,
     ) -> list[Service]:
-        query = select(Service).join(User).where(
+        query = select(Service).join(Service.provider).options(contains_eager(Service.provider)).where(
             Service.is_active.is_(True),
             User.is_active.is_(True),
             User.role == UserRole.Provider,
@@ -51,7 +51,8 @@ class ServiceRepository:
         return list(self._session.scalars(query))
 
     def get_by_provider(self, provider_id: int, limit: int, offset: int) -> list[Service]:
-        query = select(Service).where(Service.provider_id == provider_id)
+        query = select(Service).join(Service.provider).options(contains_eager(Service.provider))
+        query = query.where(Service.provider_id == provider_id)
         query = query.order_by(Service.id).limit(limit).offset(offset)
         return list(self._session.scalars(query))
 

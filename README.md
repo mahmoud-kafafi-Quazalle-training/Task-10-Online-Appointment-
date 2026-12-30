@@ -84,7 +84,6 @@ Customer tokens receive HTTP 403 on these endpoints.
 
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
-| GET | `/providers` | Public | List active Providers (`limit`, `offset`); return `id` and `full_name` only |
 | GET | `/services` | Public | List visible services with `name`, `provider_id`, `min_price`, `max_price`, `limit`, and `offset` filters |
 | GET | `/services/{service_id}` | Public | Read one visible service |
 | POST | `/services` | Active Provider | Create an active service owned by the signed-in Provider |
@@ -93,7 +92,9 @@ Customer tokens receive HTTP 403 on these endpoints.
 | DELETE | `/services/{service_id}` | Owning active Provider | Delete the service |
 
 The public list and detail endpoints show only active services belonging to
-active accounts that still have the Provider role. Lists are ordered by ID.
+active accounts that still have the Provider role. Each service includes the provider's public
+`provider_name` and `provider_id`. Use the ID to filter, for example
+`GET /services?provider_id=2`. Lists are ordered by ID.
 `limit` defaults to 10 and is capped at 100; `offset` defaults to 0. Prices use
 decimal values with two fractional digits and durations are positive whole
 minutes. `provider_id`, `id`, and `created_at` come from the server and cannot
@@ -124,7 +125,7 @@ To try the roles in Swagger `/docs`:
 2. With a trusted development Admin account, change A and B to `Provider` via `PATCH /api/admin/users/{user_id}`. Do not change the Customer role.
 3. Click **Authorize** and log in as A. Create a service with the JSON above, save its returned ID, then call `GET /services/me`. Disable it with `PATCH`; `/services/me` still lists it while public `GET /services` does not.
 4. Log out of Swagger and **Authorize** as B. `PATCH` and `DELETE` on A's service return 403. B can create and manage only B's own services.
-5. Log out and **Authorize** as Customer. `GET /providers` and visible `GET /services` work, while `POST /services`, `GET /services/me`, `PATCH`, and `DELETE` return 403.
+5. Log out and **Authorize** as Customer. `GET /services` shows each visible service with its provider's name and ID, while `POST /services`, `GET /services/me`, `PATCH`, and `DELETE` return 403.
 
 Run the test suite with `.venv\Scripts\python.exe -m pytest -q`. Tests use an
 in-memory SQLite database; the development app and Alembic use PostgreSQL.

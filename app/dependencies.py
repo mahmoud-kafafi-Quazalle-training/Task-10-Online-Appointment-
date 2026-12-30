@@ -48,5 +48,5 @@ def get_admin_user_controller(db: Session = Depends(get_db)):
 
 
 def get_service_controller(db: Session = Depends(get_db)) -> ServiceController:
-    service = ServiceManagementService(ServiceRepository(db), UserRepository(db))
+    service = ServiceManagementService(ServiceRepository(db))
     return ServiceController(service)

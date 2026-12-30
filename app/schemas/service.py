@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import AliasPath, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
 Price = Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=2)]
@@ -41,11 +41,6 @@ class ServiceResponse(BaseModel):
     price: Decimal
     duration: int
     provider_id: int
+    provider_name: str = Field(validation_alias=AliasPath("provider", "full_name"))
     is_active: bool
     created_at: datetime
-
-
-class ProviderResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: int
-    full_name: str
