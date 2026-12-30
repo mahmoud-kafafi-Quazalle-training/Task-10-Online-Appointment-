@@ -20,7 +20,7 @@ from app.main import create_app
 from app.models.user import User
 from app.repositories.user import UserRepository
 from app.schemas.user import UserAdminUpdate, UserCreate, UserResponse, UserUpdate
-from app.services.auth import issue_token
+from app.utils.authUtiles import issue_token
 from app.services.user import UserService
 
 
